@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#0b1017" />
+    <meta
+      name="description"
+      content="Explore fictional option chains, chart tools, paper fills and position management in a self-contained simulation."
+    />
+    <link rel="icon" href="data:," />
+    <title>WhiteCharts · Options simulator</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="engine.js"></script>
+    <script defer src="terminal.js"></script>
+  </head>
+  <body>
+    <noscript>This options simulator needs JavaScript to draw charts and simulate orders.</noscript>
+    <main id="terminal">
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <path fill="#55e0ba" d="M0 7h7l4 13 5-13h6l-9 23H8z" />
+            <path fill="#f2f6fc" d="M16 21l4-10 4 10 5-14h7l-9 23h-6z" />
+          </svg>
+          WhiteCharts
+        </div>
+        <div class="tape" id="tickers"></div>
+        <div class="spacer"></div>
+        <span class="paper">Simulation</span>
+        <button id="freeze" title="Pause the simulated price feed">
+          <i></i>
+          <span id="state">Pause</span>
+        </button>
+        <button id="help" title="Explore the simulator" aria-haspopup="dialog">Guide</button>
+        <button id="image" title="Export workspace as PNG" aria-label="Export workspace image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M3 7H7L9 4H15L17 7H21V20H3Z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+        </button>
+      </header>
+      <div id="space">
+        <div class="workspace">
+          <div class="chartBar">
+            <select id="symbol" aria-label="Underlying symbol">
+              <option>WX01</option>
+              <option>WX02</option>
+              <option>WX03</option>
+            </select>
+            <div class="sep"></div>
+            <div id="intervals">
+              <button data-tf="1" aria-pressed="true">1m</button>
+              <button data-tf="5">5m</button>
+              <button data-tf="15">15m</button>
+              <button data-tf="30">30m</button>
+              <button data-tf="60">1h</button>
+            </div>
+            <div class="sep"></div>
+            <div id="modes">
+              <button id="candles" aria-pressed="true" title="Candles" aria-label="Candles">
+                <svg viewBox="0 0 24 24">
+                  <path d="M7 2v20M17 2v20" stroke="currentColor" stroke-width="1.4" />
+                  <path d="M4 6h6v9H4zm10 4h6v9h-6z" fill="currentColor" />
+                </svg>
+              </button>
+              <button id="ohlc" title="OHLC bars" aria-label="OHLC bars">
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M7 2v20M17 1v19M2 14h5M7 7h5m0 2h5m0 5h5"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    fill="none"
+                  />
+                </svg>
+              </button>
+              <button id="area" aria-label="Line chart" title="Line chart">
+                <svg viewBox="0 0 24 24">
+                  <path d="M2 19l6-9 5 4 8-10" fill="none" stroke="currentColor" stroke-width="2" />
+                </svg>
+              </button>
+            </div>
+            <div class="sep"></div>
+            <button id="ema" aria-pressed="true" title="Toggle 9-period exponential moving average">
+              EMA 9
+            </button>
+            <button id="vwap" aria-pressed="true" title="Toggle volume-weighted average price">
+              VWAP
+            </button>
+            <button id="vol" aria-pressed="true" title="Toggle volume">Vol</button>
+            <div class="spacer"></div>
+            <button id="zoomOut" title="Zoom out"></button>
+            <button id="zoomIn" title="Zoom in"></button>
+            <button id="reset" title="Fit chart"></button>
+            <button id="expand" title="Expand chart" aria-label="Expand chart">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  fill="none"
+                />
+              </svg>
+            </button>
+          </div>
+          <div class="chartbody">
+            <div class="barTools" id="toolbar" role="group" aria-label="Drawing tools">
+              <button
+                class="toolChoice"
+                id="more"
+                aria-expanded="false"
+                aria-controls="allTools"
+                title="All 22 drawing tools"
+              ></button>
+            </div>
+
+            <div class="box">
+              <div class="instrument">
+                <span class="dot" id="monogram">01</span>
+                <strong id="asset">Vale Index</strong>
+                <span id="frame">1m</span>
+                <span id="price"></span>
+                <span id="change"></span>
+                <div id="figures"></div>
+              </div>
+              <div class="quick">
+                <button id="qsell" class="short">
+                  <strong id="qbid"></strong>
+                  SELL
+                </button>
+                <button id="qbuy" class="long">
+                  <strong id="qask"></strong>
+                  BUY
+                </button>
+                <div>
+                  <b id="qname"></b>
+                  <small id="quicknote"></small>
+                </div>
+                <div class="spacer"></div>
+                <div class="legend">
+                  <span id="emaText"></span>
+                  <span id="vwapText"></span>
+                </div>
+              </div>
+              <div class="plot" id="plot">
+                <svg
+                  id="bars"
+                  tabindex="0"
+                  role="group"
+                  aria-label="Price chart"
+                  aria-describedby="hint"
+                ></svg>
+                <div class="menu" id="allTools" hidden>
+                  <div class="row">
+                    <strong>Drawing tools · 22</strong>
+                    <button id="closeTools" title="Close tools">Close</button>
+                  </div>
+                  <div id="toolsGrid"></div>
+                </div>
+                <div class="menu" id="context" hidden>
+                  <strong id="contextPrice"></strong>
+                  <button id="presetLong">
+                    Long setup
+                    <span>1 : 2</span>
+                  </button>
+                  <button id="presetShort">
+                    Short setup
+                    <span>1 : 2</span>
+                  </button>
+                  <button id="presetLevel">
+                    Horizontal line
+                    <span>H</span>
+                  </button>
+                  <button id="presetNote">Add note</button>
+                  <button id="presetReset">
+                    Reset chart
+                    <span>0</span>
+                  </button>
+                </div>
+              </div>
+              <div class="editStrip">
+                <select id="layers" aria-label="Select a drawing"></select>
+                <div class="cluster">
+                  <button
+                    class="iconBtn"
+                    id="edit"
+                    aria-expanded="false"
+                    aria-controls="settings"
+                    title="Edit selected drawing"
+                  ></button>
+                  <button class="iconBtn" id="delete" title="Delete selected drawing (Delete)"></button>
+                </div>
+                <div class="cluster">
+                  <button class="iconBtn" id="undo" title="Undo (Ctrl or Cmd + Z)"></button>
+                  <button class="iconBtn" id="redo" title="Redo (Ctrl or Cmd + Shift + Z)"></button>
+                </div>
+                <button class="iconBtn" id="clear" title="Clear drawings"></button>
+                <button class="iconBtn" id="restore" title="Restore sample drawings"></button>
+              </div>
+              <form class="editing" id="settings" hidden>
+                <label id="noteField">
+                  Label
+                  <input
+                    type="text"
+                    id="editNote"
+                    maxlength="42"
+                    autocomplete="off"
+                    placeholder="Add a note"
+                  />
+                </label>
+                <label>
+                  Anchor
+                  <select id="editPoint"></select>
+                </label>
+                <label>
+                  Time
+                  <input type="time" id="editTime" required />
+                </label>
+                <label>
+                  Price ($)
+                  <input type="number" id="editPrice" min="0.01" max="10000" step=".01" required />
+                </label>
+                <label>
+                  Color
+                  <input type="color" id="editColor" />
+                </label>
+                <button class="action" id="apply" type="submit">Apply</button>
+                <button type="button" id="cancelEdit">Cancel</button>
+                <span id="noteHelp" hidden role="status"></span>
+              </form>
+            </div>
+          </div>
+          <div class="drawfoot">
+            <span id="hint"></span>
+            <div class="spacer"></div>
+            <span id="clock"></span>
+          </div>
+        </div>
+        <aside>
+          <div class="tabs" id="sideTabs">
+            <button data-view="ticket" aria-pressed="true">Order ticket</button>
+            <button data-view="book">Options chain</button>
+          </div>
+          <section id="ticket">
+            <div class="between">
+              <b id="optionName"></b>
+              <span id="dte"></span>
+            </div>
+            <div class="toggle" id="optionType">
+              <button data-type="Call" aria-pressed="true">Call</button>
+              <button data-type="Put">Put</button>
+            </div>
+            <div class="pair">
+              <label>
+                Expiry
+                <select id="expiry">
+                  <option value="7">7 days</option>
+                  <option value="14">14 days</option>
+                  <option value="30">30 days</option>
+                </select>
+              </label>
+              <label>
+                Strike
+                <select id="strike"></select>
+              </label>
+            </div>
+            <div class="pair quotes">
+              <button id="sell" class="short" aria-pressed="false">
+                Sell
+                <b id="sellBid"></b>
+              </button>
+              <button id="buy" class="long" aria-pressed="true">
+                Buy
+                <b id="buyAsk"></b>
+              </button>
+            </div>
+            <div class="pair">
+              <label>
+                Order type
+                <select id="orderType" aria-label="Order type">
+                  <option>Market</option>
+                  <option>Limit</option>
+                </select>
+              </label>
+              <label>
+                Contracts
+                <div class="stepper">
+                  <button id="minus" aria-label="Decrease quantity">−</button>
+                  <input
+                    id="qty"
+                    type="number"
+                    step="1"
+                    min="1"
+                    max="99"
+                    value="1"
+                    aria-label="Contracts"
+                  />
+                  <button id="plus" aria-label="Increase quantity">+</button>
+                </div>
+              </label>
+            </div>
+            <div class="presets">
+              <button data-size="1">1</button>
+              <button data-size="2">2</button>
+              <button data-size="5">5</button>
+              <button data-size="10">10</button>
+              <button data-size="20">20</button>
+            </div>
+            <label id="limitrow" hidden>
+              Limit per share
+              <input type="number" id="limit" step="0.01" value="1.00" min="0.01" />
+            </label>
+            <div class="between small">
+              <span id="cashLabel">Est. debit</span>
+              <strong id="estimated"></strong>
+            </div>
+            <button id="submit"></button>
+            <p id="message" role="status">Simulated orders only</p>
+          </section>
+          <section id="book" hidden>
+            <div class="between">
+              <strong id="booktitle"></strong>
+              <select id="bookdays" aria-label="Chain expiry">
+                <option value="7">7 days</option>
+                <option value="14">14 days</option>
+                <option value="30">30 days</option>
+              </select>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th colspan="2" class="green">CALLS</th>
+                  <th></th>
+                  <th colspan="2" class="red">PUTS</th>
+                </tr>
+                <tr>
+                  <th>Bid</th>
+                  <th>Ask</th>
+                  <th>Strike</th>
+                  <th>Bid</th>
+                  <th>Ask</th>
+                </tr>
+              </thead>
+              <tbody id="chain"></tbody>
+            </table>
+            <p>Bid opens a sell ticket. Ask opens a buy ticket.</p>
+          </section>
+          <div id="summary">
+            <div class="between">
+              <span>Midpoint</span>
+              <b id="qm"></b>
+            </div>
+            <div class="between">
+              <span>Bid–ask spread</span>
+              <b id="spread"></b>
+            </div>
+            <div class="between">
+              <span>Net contracts</span>
+              <b id="net"></b>
+            </div>
+          </div>
+          <div class="account">
+            <div class="between">
+              <b>Paper account</b>
+              <button id="resetAccount">Reset</button>
+            </div>
+            <div class="between">
+              <span>Equity</span>
+              <b id="equity"></b>
+            </div>
+            <div class="between">
+              <span>Open P&amp;L</span>
+              <b id="openPL"></b>
+            </div>
+            <div class="between">
+              <span>Realized P&amp;L</span>
+              <b id="closedPL"></b>
+            </div>
+          </div>
+        </aside>
+        <div class="blotter">
+          <div class="tabs" id="blotTabs">
+            <button data-tab="positions" aria-pressed="true">
+              Positions
+              <span id="np"></span>
+            </button>
+            <button data-tab="orders">
+              Orders
+              <span id="no"></span>
+            </button>
+            <button data-tab="fills">
+              Fills
+              <span id="nf"></span>
+            </button>
+            <div class="spacer"></div>
+            <button id="flatten" title="Cancel all orders and close all paper positions">
+              Flatten all
+            </button>
+          </div>
+          <div id="grid"></div>
+        </div>
+      </div>
+      <footer>
+        <span>WhiteCharts &nbsp; / &nbsp; Options simulator</span>
+        <span id="activity">Synthetic market · Initial position included</span>
+        <span id="clock2"></span>
+      </footer>
+      <dialog id="guide" aria-labelledby="guideTitle">
+        <div class="between">
+          <span class="paper">Simulation</span>
+          <button id="dismiss" aria-label="Close guide">Close ×</button>
+        </div>
+        <h2 id="guideTitle">Try a paper trade</h2>
+        <p>
+          Three fictional indexes, a $100,000 practice account and one example call position. All quotes
+          and fills are generated in this tab.
+        </p>
+        <ol>
+          <li>
+            <b>Choose a contract</b>
+            <p>
+              Open Options chain and select an ask to buy or a bid to sell. The highlighted row shows
+              your strike.
+            </p>
+          </li>
+          <li>
+            <b>Work an order</b>
+            <p>
+              Choose Market for an immediate simulated fill or set a Limit below the ask for a resting
+              buy. Each contract represents 100 units. The chart’s Buy and Sell buttons place instant
+              paper market orders.
+            </p>
+          </li>
+          <li>
+            <b>Follow the result</b>
+            <p>
+              Check Positions for open P&amp;L, Orders for resting limits and Fills for execution
+              history. Close a position to cancel its remaining orders. Use Reset for a clean account.
+            </p>
+          </li>
+        </ol>
+        <p class="hint">
+          <b>Try the chart</b>
+          · Drag to pan. Press T for a trend line, H for a level or Escape to cancel. Pause the
+          simulation to inspect a still chart.
+        </p>
+        <button id="explore">Open options chain →</button>
+        <p class="fine">
+          Everything resets on reload. A simple price model omits fees, margin checks and expiry. No live
+          orders.
+        </p>
+      </dialog>
+      <dialog id="confirm" aria-labelledby="confirmtitle">
+        <h3 id="confirmtitle"></h3>
+        <p id="warning"></p>
+        <div class="between">
+          <button id="abort">Cancel</button>
+          <button id="accept">Confirm</button>
+        </div>
+      </dialog>
+    </main>
+  </body>
+</html>
